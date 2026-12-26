@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Version | 2.0 |
+| Version | 2.0.3 |
 | Program | a single file, `waechter.py` |
 | Programming language | Python 3 with PySide6 (Qt 6) |
 | Interface | English and German, light and dark |
@@ -119,7 +119,7 @@ After starting, Wächter shows the latest results together with their age. They 
 
 ### Virus scan
 
-Updates the signatures with `freshclam`, then scans with `clamscan`. If the `clamav-freshclam` service is running, it is stopped briefly for the update and started again afterwards. Signatures older than seven days are reported.
+Updates the signatures with `freshclam`, then scans with its own `clamd`, which only runs for this scan. It uses 80 % of the cores at low priority and leaves the system service `clamav-daemon` alone. If it does not start, `clamscan` takes over with one core. If the `clamav-freshclam` service is running, it is stopped briefly for the update and started again afterwards. Signatures older than seven days are reported.
 
 | Scope | Folders |
 |---|---|
@@ -131,6 +131,7 @@ Updates the signatures with `freshclam`, then scans with `clamscan`. If the `cla
 - The scan skips files larger than 200 MB and evaluates at most 400 MB from any one file.
 - `/proc`, `/sys`, snapshots (`.snapshots`), the ClamAV database and Wächter's own quarantine are excluded.
 - Subfolders of a folder that is already selected are not scanned twice.
+- **Excluding folders:** Under "Folders …", expand "Entire home folder" and remove check marks, for example at "Pictures". This applies to every scope, only the check of a single folder always covers everything. New folders are scanned automatically. The result states what was left out.
 
 ### Rootkits
 
@@ -372,7 +373,7 @@ Reports only go to the configured address of LM Studio or Ollama. The connection
 | No password window | Install and start a polkit agent, for example `xfce-polkit` |
 | Installing missing packages fails | Update the system first: `sudo pacman -Syu` |
 | LM Studio does not start | Check the path to the AppImage, make the file executable (`chmod +x`) or switch on the server in LM Studio under "Developer" |
-| Traffic analysis stays empty | OpenSnitch only records new connections. Evaluate again after a few minutes |
+| Traffic analysis stays empty | By default OpenSnitch does not write a log to the journal. Switch it on with "Set up OpenSnitch", open a few websites and evaluate again |
 | Map without lines | Download the location data in the "IP traffic analysis" tab |
 | Model crashes while loading (SIGABRT) | Turn off "Keep Model in Memory", load the model by hand, switch the runtime or use a smaller model |
 | AI evaluation is very short | Set the context in the "AI evaluation" tab to 16384 or more and unload the model first |
@@ -428,6 +429,9 @@ Jobs for the root helper must not take free paths or commands from `d`.
 
 | Version | Changes |
 |---|---|
+| 2.0.3 | Virus scan with several cores, single folders can be excluded, AppImages keep their entry in the traffic analysis, clear message when the Arch server is down, no more advice to use `aa-enforce` |
+| 2.0.2 | The traffic analysis shows its state, time and errors after every click on "Evaluate now" and offers to switch on the OpenSnitch log if it is off |
+| 2.0.1 | The language can also be switched while a check is running |
 | 2.0 | New interface with a queue, stored results, light and dark view, IP traffic analysis with a world map, separate Lynis tab, AI server starts automatically, Ollama, English |
 | 1.7 | rkhunter is no longer wrongly reported as missing, README |
 | 1.6 | Notes on Lynis suggestions and the NVIDIA driver |
