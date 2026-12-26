@@ -1,18 +1,16 @@
 # Wächter
 
-**Summary:** Wächter (German for "guardian") is a security checker with a graphical interface for Arch-based Linux systems such as CachyOS and Garuda. It combines proven tools (ClamAV, rkhunter, unhide, rk-expose, AppArmor, arch-audit, Lynis) with its own checks for AUR packages, autostart entries, the firewall and the network. It sorts the results by urgency, explains them in German and can have the report evaluated by a local language model in LM Studio. Nothing is deleted or reconfigured automatically.
+**Summary:** Wächter (German for "guardian") is a security checker with a graphical interface for Arch-based Linux systems such as CachyOS and Garuda. It combines proven tools (ClamAV, rkhunter, unhide, rk-expose, AppArmor, arch-audit, Lynis) with its own checks for AUR packages, autostart entries, the firewall and the network. It uses the OpenSnitch log to work out which program talks to whom, and shows the connections on a world map. Results are sorted by urgency and explained in English or German. If you like, a local language model in LM Studio or Ollama evaluates the report. Nothing is deleted or reconfigured automatically.
 
-**Requirement for the AI features:** LM Studio must be installed and running as a local server (default: `http://127.0.0.1:1234`), with at least one downloaded language model. All other checks work without LM Studio.
+**Requirement for the AI features:** LM Studio or Ollama must be installed, with at least one downloaded language model. If the local server is not running, Wächter starts it. All other checks work without AI.
 
 | | |
 |---|---|
-| Version | 1.7 |
+| Version | 2.0 |
 | Program | a single file, `waechter.py` |
-| Language | Python 3 with PySide6 (Qt 6) |
+| Programming language | Python 3 with PySide6 (Qt 6) |
+| Interface | English and German, light and dark |
 | System | Arch Linux and derivatives that use `pacman` |
-| Interface language | German |
-
-This README gives the German labels in quotation marks so you can find them in the program.
 
 ## Contents
 
@@ -39,10 +37,10 @@ Start it as a normal user, not with `sudo`. The program asks for your password w
 - If `pyside6` is missing, the program installs it through `pacman` on first start.
 - If any of the checking tools are missing, it lists them before the check and offers to install them.
 
-Then install it permanently, either with the "Fest installieren" button or in a terminal:
+Then install it permanently, either with the "Install permanently" button or in a terminal:
 
 ```bash
-sudo python3 waechter.py --installieren
+sudo python3 waechter.py --install
 ```
 
 From then on, start it from the application menu or with `waechter`. Install a new version the same way; it replaces the old one.
@@ -53,7 +51,7 @@ From then on, start it from the application menu or with `waechter`. Install a n
 |---|---|
 | `waechter` | Start the interface |
 | `waechter --version` | Show the version |
-| `sudo waechter --entfernen` | Uninstall the program; reports and quarantine are kept |
+| `sudo waechter --remove` | Uninstall the program; reports and quarantine are kept |
 
 ### Requirements
 
@@ -67,50 +65,57 @@ From then on, start it from the application menu or with `waechter`. Install a n
 | `pacutils` | Package files (`paccheck`) |
 | `arch-audit`, `pacman-contrib` | Vulnerabilities and updates |
 | `lynis` | Hardening |
-| LM Studio with its local server running and a language model | CVE comparison and AI evaluation; not needed for anything else |
+| `opensnitch` | IP traffic analysis, optional |
+| LM Studio or Ollama with a language model | CVE check and AI evaluation; not needed for anything else |
 
 Wächter gets all checking tools from the configured package repositories and deliberately uses nothing from the AUR.
 
 ## Usage
 
-1. Tick the checks you want on the left.
-2. Choose the scope of the virus scan at the top, or put together your own under "Ordner …".
-3. Click "Prüfung starten". The dot at the top blinks yellow while the check is running.
+- **"Check everything"** runs all checks one after another, followed by the AI evaluation. Lynis is not included.
+- **Every check on the left has two buttons:** its name shows its findings, "Start" runs only that check. Several starts are queued.
+- **Right-click a check** to exclude it from "Check everything" or to show its log.
+- **At the top** you find the scope of the virus scan, the folder selection, light or dark view and the language.
+
+The dot at the top blinks yellow while a check is running. Afterwards it shows the overall result.
+
+### Stored results
+
+After starting, Wächter shows the latest results together with their age. They stay until the check has run again. If a run is canceled or the password is missing, the old data remains valid. If results are older than a week or missing, the overall result never reads "Nothing suspicious found".
 
 ### Levels
 
 | Color | Level | Meaning |
 |---|---|---|
-| Red | "Handeln" (act) | Serious finding |
-| Yellow | "Ansehen" (review) | Unusual, may be harmless |
-| Purple | "Unvollständig" (incomplete) | The check could not run, or not completely |
-| Blue | "Hinweis" (note) | For your information |
-| Green | "In Ordnung" (OK) | Nothing found |
-
-After the check, the dot at the top shows the overall result. An incomplete check never counts as OK.
+| Red | Urgent | Serious finding |
+| Yellow | Review | Conspicuous, may be harmless |
+| Purple | Incomplete | The check could not run, or not completely |
+| Blue | Note | For your information |
+| Green | OK | Nothing found |
 
 ### Working with findings
 
-- **"Als bekannt markieren" (mark as known):** The finding no longer counts. If its content changes, for example in a service file, it is reported again.
-- **"In Quarantäne verschieben" (move to quarantine):** For virus findings from the user scan. The file loses all permissions and can be restored or deleted later. The program does not move files belonging to mail clients or browsers, because a mailbox file often holds all the mail in a folder.
-- **"Einzelnen Ordner prüfen" (check a single folder):** Immediate virus scan, for example of a USB stick.
-- **"Berichte öffnen" (open reports):** Every run is saved as a text file.
+- **Mark as known:** The finding no longer counts. If the content changes, for example in a service file, it is reported again. Marks from version 1 remain valid.
+- **Quarantine:** For virus findings from the user scan. The file loses all permissions and can be restored or deleted later. Files that belong to mail programs and browsers are not moved, because a mailbox file often contains all mails of a folder.
+- **Scan a single folder:** Immediate virus scan, for example of a USB stick.
+- **Open reports:** Every run is saved as a text file.
 
 ## The checks
 
-| Check | Privileges | Preselected |
+| Check | Privileges | Part of "Check everything" |
 |---|---|---|
-| "Virenscan" (virus scan) | User and root | yes |
-| "Rootkits" | Root | yes |
-| "AppArmor" | Root | yes |
-| "Paketdateien" (package files) | Root | yes |
-| "AUR-Pakete" (AUR packages) | User | yes |
-| "Autostart & Prozesse" (autostart and processes) | User and root | yes |
-| "Firewall" | Root | yes |
-| "Netzwerk & Zugänge" (network and access) | Root | yes |
-| "Updates & Lücken" (updates and vulnerabilities) | User | yes |
-| "CVE-Abgleich (KI)" (CVE comparison with AI) | User | yes |
-| "Härtung (Lynis)" (hardening) | Root | no |
+| Virus scan | User and root | yes |
+| Rootkits | Root | yes |
+| AppArmor | Root | yes |
+| Package files | Root | yes |
+| AUR packages | User | yes |
+| Autostart and processes | User and root | yes |
+| Firewall | Root | yes |
+| Network and access | Root | yes |
+| Updates and vulnerabilities | User | yes |
+| CVE check (AI) | User | yes |
+| IP traffic analysis | Root and user | yes |
+| Hardening (Lynis) | Root | no, separate tab |
 
 ### Virus scan
 
@@ -166,7 +171,7 @@ Lists all programs that can be reached from outside and shows for each port whet
 
 Shows pending updates (`checkupdates`) with the sensitive ones first, the age of the last full update (yellow from 15 days), reports from `arch-audit`, and `.pacnew` files that have not been merged.
 
-### CVE comparison (AI)
+### CVE check (AI)
 
 `arch-audit` also reports vulnerabilities that were fixed long ago. This check sorts them out:
 
@@ -176,39 +181,78 @@ Shows pending updates (`checkupdates`) with the sensitive ones first, the age of
 4. The program checks that this version really appears in the record as a fix.
 5. `vercmp` compares it with the installed version. The result is open, probably fixed or unclear.
 
+### IP traffic analysis
+
+Requires OpenSnitch, a firewall for outgoing connections. The "Set up OpenSnitch" button installs it if necessary, switches on the log in `/etc/opensnitchd/default-config.json` and starts the service. The old configuration is kept as `default-config.json.vor-waechter`. The OpenSnitch interface does not have to be running.
+
+**How connections are rated:**
+
+| Rating | Map | Rule |
+|---|---|---|
+| Malicious | red, thick | The address is on the Feodo Tracker blocklist (control servers of malware) |
+| Suspicious | orange, dashed | see below |
+| Inconspicuous | green | no rule matches |
+
+The following count as suspicious:
+
+- destinations in networks on the Spamhaus DROP list
+- programs in `/tmp`, `/var/tmp`, `/dev/shm` or `~/.cache`, and programs in system folders that belong to no package
+- a fixed interval to an address without a name, if the program is a script or belongs to no package
+- a fixed interval of scripts and command line programs
+- ports often used by backdoors and crypto miners, for scripts and programs without a package
+- new destinations of scripts and programs such as `curl`, once seven days of data are available
+
+The rules are fixed. Whatever the computer usually does cannot weaken a match. The country of a destination alone is never a reason for suspicion. Connections in the home network are hidden.
+
+**World map:** Every connection is a separate line to the city. Services with servers spread around the world (Cloudflare, Fastly, Akamai, Quad9 and others) get a flag in the center of the country where the operator is based. The mouse wheel zooms, dragging moves the map, and clicking a line selects the row in the table and vice versa. Your own location is derived from the time zone.
+
+Wächter downloads the DB-IP location data once, when you click the button. After that, every lookup happens only on your computer.
+
 ### Hardening (Lynis)
 
-Runs `lynis audit system` and takes over its warnings, suggestions and hardening index. Lynis only checks. Its suggestions are aimed mainly at servers, and some cause harm on a desktop: `kernel.modules_disabled=1` can disable the NVIDIA driver, VirtualBox and USB devices. The program points this out when you tick the check and in the result.
+Runs `lynis audit system` and shows the hardening index with earlier values and all suggestions in a separate tab. Every suggestion is rated for a desktop: harmless, caution, not on a desktop, or not rated. Lynis only checks, and its result does not count towards the overall result. Some suggestions cause harm: `kernel.modules_disabled=1` can disable the NVIDIA driver, VirtualBox and USB devices.
 
 ## AI integration
 
-The AI features use LM Studio's local server (OpenAI-compatible API). Without LM Studio, all other checks run normally.
+Wächter uses LM Studio or Ollama. Both are configured in the "AI evaluation" tab.
 
-### Choosing a model
+### Server
 
-"Automatisch" (automatic) tries at most three models: those already loaded first, then gpt-oss, then the rest. A model you have selected yourself is not replaced.
+1. If one of the two servers is already running with a model, Wächter uses it.
+2. Otherwise it starts the preferred one first, then the other. LM Studio is the default.
+3. Wächter stops whatever it started itself afterwards. You can switch this off.
+
+| Server | How it is started |
+|---|---|
+| LM Studio | `~/.lmstudio/bin/lms server start`, otherwise through the AppImage you entered |
+| Ollama | `systemctl start ollama` (with password), or `ollama serve` if there is no service |
+
+### Model and context
+
+"Choose automatically" tries at most three models: those already loaded first, then Gemma and gpt-oss, then the rest. A model you have selected yourself is not replaced. The context length you set applies when Wächter loads the model itself. At least 16384 tokens are recommended.
 
 ### Evaluating the report
 
-If "Bericht danach von KI auswerten" is ticked, the report goes to the model after every check. The instruction is sent in German; in English it reads:
+The report goes to the model with this instruction:
 
-> Please evaluate this report and create detailed instructions for how to proceed.
+> Please evaluate this report and write detailed instructions on how to proceed.
 
-- The answer appears as it is written in the "KI-Auswertung" tab and is saved next to the report. It is in German.
+- The answer appears as it is written, in the selected language, and is saved next to the report.
 - The report is fitted to the model's context, most important items first. The program tells you if anything was shortened.
 - Fixed rules forbid the model, among other things, to invent findings, suggest partial upgrades or turn off protection.
 - The report is marked as pure data for the model, because it contains file names and content from other sources.
 - Known risky commands in the answer, such as `rm -rf`, `pacman -Sy PACKAGE` or `ufw disable`, are shown in a warning box.
 
-A context of at least 16384 tokens is recommended. Understand every suggested command before you run it.
+Understand every suggested command before you run it.
 
-### Settings
+### Environment variables
 
-| Environment variable | Default | Meaning |
+| Variable | Default | Meaning |
 |---|---|---|
 | `WAECHTER_LM` | `http://127.0.0.1:1234` | Address of LM Studio |
+| `WAECHTER_OLLAMA` | `http://127.0.0.1:11434` | Address of Ollama |
 
-If the address points to another computer, the report leaves your machine.
+If an address points to another computer, the report leaves your machine.
 
 ## Architecture
 
@@ -220,9 +264,9 @@ Interface (user, PySide6)
  └── Root helper   pkexec … waechter.py --helfer-root
 ```
 
-- The interface schedules the jobs and runs them one after another.
+- The interface keeps all jobs in a queue and runs them one after another.
 - Both helpers use the same code but have separate job lists (`USER_AUFTRAEGE`, `ROOT_AUFTRAEGE`).
-- The root helper starts once per check and is ended afterwards, so you enter the password only once.
+- The root helper stays available for five minutes after the last job, so not every start asks for the password.
 - The helpers run at low priority (`nice 10`).
 
 ### Protocol
@@ -244,14 +288,24 @@ From the helper:
 | `status` | Text for the status line |
 | `log` | Line for the log |
 | `fund` | Finding with `stufe` (level), `titel` (title), `text`, `ident` |
-| `ki`, `ki_info` | Piece of the AI answer, details about the model |
-| `ende` | `ergebnis` (result): `ok`, `fehler` (error) or `abbruch` (canceled) |
+| `daten` | Connections read, passed from the root helper to the user helper |
+| `lynis` | Index and suggestions |
+| `ki`, `ki_info`, `ki_server` | Piece of the AI answer, details about the model, server that was started |
+| `ende` | `ergebnis` (result): `ok`, `fehler` (error), `abbruch` (canceled) or `root` (needs a root job first) |
 
 On cancel, the helper ends the whole process group of the running program, first with SIGTERM, then with SIGKILL. If the interface closes, the helpers end too.
 
+### Language
+
+The code contains the German text in `T("…")`; the English text is in the table `EN` at the end of the file. Texts are transferred and stored as a template with values, so old findings change language as well.
+
+### Distribution
+
+At startup Wächter reads `/etc/os-release`. Everything specific to Arch is in the class `Arch`: package names, installation, checksums, updates, vulnerabilities, version comparison. On other distributions the interface starts, but no check does. Another distribution needs a class with the same functions and an entry in `SYSTEME`.
+
 ### Identifying findings
 
-Each finding gets a SHA-256 value made from the check, the title without numbers and a feature of its content. For files, this includes a checksum of the content. "Als bekannt markieren" is based on this value.
+Each finding gets a SHA-256 value made from the check, the German title without numbers and a feature of its content. For files, this includes a checksum of the content. "Mark as known" is based on this value, regardless of the selected language.
 
 ## Security design
 
@@ -260,9 +314,9 @@ Each finding gets a SHA-256 value made from the check, the title without numbers
 - **Fixed environment:** Python starts with `-I`; programs are run only from `/usr/bin`, `/usr/sbin`, `/bin` and `/sbin`, and always without a shell.
 - **Protected installation:** Once installed, the file belongs to root. In your home folder, any of your programs could change it, and Wächter points this out.
 - **No partial upgrades:** Packages are installed with `pacman -S --needed`, never with `-Sy`.
-- **Private files:** Reports, AI evaluations and the quarantine can only be read by the user.
+- **Private files:** Reports, logs, connection data and the quarantine can only be read by the user.
 
-The system is changed only in these cases: installing missing packages and the program itself, enabling `apparmor.service`, moving files to quarantine (each after a click), and updating the ClamAV signatures. rkhunter and Lynis also write their own logs.
+The system is changed only in these cases: installing missing packages and the program itself, enabling `apparmor.service`, setting up OpenSnitch, moving files to quarantine (each after a click), updating the ClamAV signatures, and starting and stopping the AI server. rkhunter and Lynis also write their own logs.
 
 ## Files and network connections
 
@@ -271,11 +325,18 @@ The system is changed only in these cases: installing missing packages and the p
 | Path | Content |
 |---|---|
 | `berichte/` | Reports and AI evaluations |
+| `protokolle/` | Latest log of every check |
 | `quarantaene/` | Quarantined files with details of their origin |
-| `einstellungen.json` | Model, virus scan scope, folder selection |
+| `geo/` | Location data from DB-IP |
+| `einstellungen.json` | All settings |
+| `befunde.json`, `lynis.json`, `ki_letzte.json` | Latest results |
 | `bekannt.json` | Findings marked as known |
+| `verkehr.json`, `verkehr_ansicht.json` | Connections of the last 90 days |
+| `sperrlisten.json` | Blocklists, renewed at most every six hours |
 | `aur.json` | AUR maintainers seen last |
 | `cve.json` | CVE records (3 days) and model answers (90 days) |
+
+`verkehr.json` shows which sites and services your computer has talked to. If you do not want to keep this, delete both files. The systemd journal contains the data as well.
 
 ### Installed files
 
@@ -291,9 +352,18 @@ The system is changed only in these cases: installing missing packages and the p
 |---|---|
 | `aur.archlinux.org` | Names of the installed AUR packages |
 | `cveawg.mitre.org` | CVE numbers |
+| `feodotracker.abuse.ch`, `www.spamhaus.org` | Nothing, only downloads the blocklists |
+| `download.db-ip.com` | Nothing, only downloads the location data when you click the button |
 | ClamAV servers, package repositories, Arch security database | Requests made by the respective tools |
 
-Reports only go to the configured LM Studio address.
+Reports only go to the configured address of LM Studio or Ollama. The connections your computer makes are never looked up online.
+
+### Data sources
+
+- [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0
+- [Feodo Tracker](https://feodotracker.abuse.ch) by abuse.ch, CC0
+- [Spamhaus DROP](https://www.spamhaus.org/drop/), © The Spamhaus Project
+- Map data from [Natural Earth](https://www.naturalearthdata.com), public domain
 
 ## Troubleshooting
 
@@ -301,40 +371,46 @@ Reports only go to the configured LM Studio address.
 |---|---|
 | No password window | Install and start a polkit agent, for example `xfce-polkit` |
 | Installing missing packages fails | Update the system first: `sudo pacman -Syu` |
-| LM Studio cannot be reached | Start its local server |
+| LM Studio does not start | Check the path to the AppImage, make the file executable (`chmod +x`) or switch on the server in LM Studio under "Developer" |
+| Traffic analysis stays empty | OpenSnitch only records new connections. Evaluate again after a few minutes |
+| Map without lines | Download the location data in the "IP traffic analysis" tab |
 | Model crashes while loading (SIGABRT) | Turn off "Keep Model in Memory", load the model by hand, switch the runtime or use a smaller model |
-| AI evaluation is very short | Set the context length in LM Studio to 16384 or more |
+| AI evaluation is very short | Set the context in the "AI evaluation" tab to 16384 or more and unload the model first |
 | Kernel modules cannot be matched | Restart after a kernel update |
 | Many yellow findings on the first run | Review what you created yourself and mark it as known |
 
-The "Protokoll" tab has more detail.
+The log of the check has more detail: click its name, then "Log".
 
 ## Limitations
 
-- No scanner finds everything. "Keine Auffälligkeiten gefunden" (nothing unusual found) is a good sign, not a guarantee.
+- No scanner finds everything. "Nothing suspicious found" is a good sign, not a guarantee.
 - The check runs on the system it is checking. An attacker with root privileges can forge results and checksums. If you have a serious suspicion, boot from a clean USB stick.
 - rkhunter is old and often misses newer rootkits.
 - The search for the AUR attack only knows the traces listed above.
 - A language model can be wrong. The warning about risky commands only recognizes known patterns.
-- The firewalld evaluation has only been tested with simulated queries.
+- Blocklists only know known addresses. "Inconspicuous" means that no rule matched, not that the connection was verified as harmless.
+- Locations of IP addresses are estimates and are sometimes far off.
+- OpenSnitch only logs what it sees. Malware with root privileges can get past it.
+- Only tested with simulated counterparts: firewalld, the log of OpenSnitch 1.7.2, and starting and stopping LM Studio and Ollama.
 
 ## Extending
 
-A new check takes three steps:
+A new check takes four steps:
 
 1. Write a function. `a` is the helper, `d` the job:
 
    ```python
    def t_beispiel(a, d):
-       a.status("Prüfe …")
+       a.status(T("Prüfe …"))
        rc, zeilen = a.lauf(["program", "--option"])
        if rc:
-           raise Fehler("Das Programm ist fehlgeschlagen.")
-       a.fund("ok", "Nichts gefunden")
+           raise Fehler(T("Das Programm ist fehlgeschlagen."))
+       a.fund("ok", T("Nichts gefunden"))
    ```
 
 2. Add the function to `USER_AUFTRAEGE` or `ROOT_AUFTRAEGE`.
-3. Add a line to `PRUEFUNGEN`, and any packages it needs to `PAKETE`.
+3. Add a line to `PRUEFUNGEN`, and any packages it needs to `Arch.PAKETE`.
+4. Add the English texts to `EN`. If one is missing, the German text is shown.
 
 | Helper | Purpose |
 |---|---|
@@ -343,6 +419,7 @@ A new check takes three steps:
 | `a.fund(stufe, titel, text, ident)` | Report a finding: `rot` (red), `gelb` (yellow), `info` or `ok` |
 | `a.paket_von(pfad)` | Find the package a file belongs to |
 | `a.warte(funktion)` | Run a network request that can be canceled |
+| `T("… {n}", n=…)` | Translatable text with values |
 | `raise Fehler(…)` | Report the check as incomplete |
 
 Jobs for the root helper must not take free paths or commands from `d`.
@@ -351,6 +428,7 @@ Jobs for the root helper must not take free paths or commands from `d`.
 
 | Version | Changes |
 |---|---|
+| 2.0 | New interface with a queue, stored results, light and dark view, IP traffic analysis with a world map, separate Lynis tab, AI server starts automatically, Ollama, English |
 | 1.7 | rkhunter is no longer wrongly reported as missing, README |
 | 1.6 | Notes on Lynis suggestions and the NVIDIA driver |
 | 1.5 | Blinking dot during the check, folder selection for the virus scan |
