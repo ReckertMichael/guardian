@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| Version | 2.1 |
-| Program | a single file, `waechter.py` |
+| Version | 2.8 |
+| Program | folder `waechter28`, start file `waechter28.py` |
 | Programming language | Python 3 with PySide6 or PyQt6 (Qt 6) |
 | Interface | English and German, light and dark |
 | System | Arch and Debian with their derivatives |
@@ -30,8 +30,10 @@
 
 ## Quick start
 
+Unpack the archive and start it in the folder `waechter28`:
+
 ```bash
-python3 waechter.py
+python3 waechter28.py
 ```
 
 Start it as a normal user, not with `sudo`. The program asks for your password when it needs it.
@@ -42,10 +44,10 @@ Start it as a normal user, not with `sudo`. The program asks for your password w
 Then install it permanently, either with the "Install permanently" button or in a terminal:
 
 ```bash
-sudo python3 waechter.py --install
+sudo python3 waechter28.py --install
 ```
 
-From then on, start it from the application menu or with `waechter`. Install a new version the same way; it replaces the old one.
+From then on, start it from the application menu or with `waechter`. Install a new version the same way; it replaces the old one, including 2.1 and earlier. Settings, results and marks are kept.
 
 ### Commands
 
@@ -80,12 +82,27 @@ Wächter gets all checking tools from the configured package repositories and de
 
 ## Usage
 
-- **"Check everything"** runs all checks one after another, followed by the AI evaluation. Lynis is not included.
-- **Every check on the left has two buttons:** its name shows its findings, "Start" runs only that check. Several starts are queued.
-- **Right-click a check** to exclude it from "Check everything" or to show its log.
-- **At the top** you find the scope of the virus scan, the folder selection, light or dark view and the language.
+- **"Check everything"** at the bottom right runs all checks one after another, followed by the AI evaluation. Lynis is not included.
+- **"Critical only"** is the short run: virus scan, rootkits, firewall, network and updates.
 
-The dot at the top blinks yellow while a check is running. Afterwards it shows the overall result.
+Use the sidebar to switch between pages:
+
+| Page | Content |
+|---|---|
+| Dashboard | security score, four counters, trend, recent checks and threat overview |
+| Checks | start every check on its own, scope of the virus scan, all findings and logs |
+| Network | traffic analysis with a world map, next to it firewall and open ports |
+| Hardening | Lynis with a rating of its suggestions |
+| AI evaluation | local AI server and the latest evaluation |
+| Settings | view and language, scan a single folder, quarantine, reports, missing software, OpenSnitch, permanent installation |
+
+- **Under "Checks", every check has two buttons:** its name shows its findings, "Start" runs only that check. Several starts are queued.
+- **Right-click a check** to exclude it from "Check everything" or to show its log.
+- **At the bottom left** every page shows the overall result. Click it to open all findings.
+- **The bell at the top right** lists the most important open items; next to it is a menu with language, view, reports and help.
+- **Click a counter** to see only what it counts: urgent findings, findings to review, open checks or checks with nothing suspicious.
+
+The dot at the bottom left blinks yellow while a check is running. Afterwards it shows the overall result.
 
 ### Menu
 
@@ -93,22 +110,36 @@ The dot at the top blinks yellow while a check is running. Afterwards it shows t
 |---|---|
 | File | save the report, open reports and logs, quarantine, quit |
 | Edit | copy findings or the report, search, manage known findings, folders for the virus scan |
-| Check | start all or single checks, scan a single folder, skip checks, stop the running check |
+| Check | start all, critical or single checks, scan a single folder, skip checks, stop the running check |
 | AI | start or stop LM Studio and Ollama, evaluate the report, choose the AppImage |
 | Extras | install missing software, set up OpenSnitch, download location data, install Wächter permanently |
-| View | tabs, light or dark view, language |
+| View | pages, light or dark view, language |
 | Help | guide, troubleshooting, license, about |
 
 | Key | Effect |
 |---|---|
 | F5 | check everything |
-| Esc | stop the running check, asks first |
+| Shift+F5 | check critical areas only |
+| Esc | clear the search, otherwise stop the running check, asks first |
 | Ctrl+F | search findings or the log |
 | Ctrl+Shift+C | copy the findings shown |
 | Ctrl+S | save the report |
-| Ctrl+1 to Ctrl+4 | switch tabs |
+| Ctrl+1 to Ctrl+6 | switch pages |
 | F1 | guide |
 | Ctrl+Q | quit |
+
+### Security score
+
+The ring on the dashboard sums up the checks in one number. Every check counts the same, the score is the average:
+
+| Result of the check | Points |
+|---|---|
+| Nothing suspicious | 100 |
+| At least one "Review" finding | 60 |
+| Incomplete or older than a week | 50 at most |
+| At least one "Urgent" finding | 0 |
+
+With an urgent finding, the score stays below 50 and the ring is red. After every run with a complete set of results, Wächter stores the score; the "Trend" card is based on this. If results are missing, outdated or incomplete, the ring stays gray, because the score then only covers what is available. Known findings, skipped checks, Lynis and the AI evaluation do not count. Even 100 points are no guarantee.
 
 ### Stored results
 
@@ -146,7 +177,7 @@ After starting, Wächter shows the latest results together with their age. They 
 | Updates and vulnerabilities | User | yes |
 | CVE check (AI), Arch only | User | yes |
 | IP traffic analysis | Root and user | yes |
-| Hardening (Lynis) | Root | no, separate tab |
+| Hardening (Lynis) | Root | no, separate page |
 
 ### Virus scan
 
@@ -258,11 +289,11 @@ Wächter downloads the DB-IP location data once, when you click the button. Afte
 
 ### Hardening (Lynis)
 
-Runs `lynis audit system` and shows the hardening index with earlier values and all suggestions in a separate tab. Every suggestion is rated for a desktop: harmless, caution, not on a desktop, or not rated. Lynis only checks, and its result does not count towards the overall result. Some suggestions cause harm: `kernel.modules_disabled=1` can disable the NVIDIA driver, VirtualBox and USB devices.
+Runs `lynis audit system` and shows the hardening index with earlier values and all suggestions on the "Hardening" page. Every suggestion is rated for a desktop: harmless, caution, not on a desktop, or not rated. Lynis only checks, and its result does not count towards the overall result. Some suggestions cause harm: `kernel.modules_disabled=1` can disable the NVIDIA driver, VirtualBox and USB devices.
 
 ## AI integration
 
-Wächter uses LM Studio or Ollama. Both are configured in the "AI evaluation" tab.
+Wächter uses LM Studio or Ollama. Both are configured on the "AI evaluation" page.
 
 ### Server
 
@@ -308,14 +339,38 @@ Three processes, one program:
 
 ```
 Interface (user, PySide6 or PyQt6)
- ├── User helper   waechter.py --helfer-user
- └── Root helper   pkexec … waechter.py --helfer-root
+ ├── User helper   waechter28.py --helfer-user
+ └── Root helper   pkexec … waechter28.py --helfer-root
 ```
 
 - The interface keeps all jobs in a queue and runs them one after another.
 - Both helpers use the same code but have separate job lists (`USER_AUFTRAEGE`, `ROOT_AUFTRAEGE`).
 - The root helper stays available for five minutes after the last job, so not every start asks for the password.
 - The helpers run at low priority (`nice 10`).
+
+### Folder structure
+
+```
+waechter28.py          start file
+waechter/
+├── main.py            evaluates the command line
+├── version.py
+├── core/              worker, jobs, list of checks, installation, map and locations
+├── distro/            base.py (common interface), arch.py, debian.py
+├── checks/            all checks, one file per topic
+├── ki/                LM Studio and Ollama, evaluation of the report
+├── gui/
+│   ├── fenster.py     main window, connects the parts
+│   ├── ablauf.py      queue
+│   ├── zustand.py     findings, overall result, security score, report
+│   ├── theme.py       colors and style sheet
+│   ├── widgets/       sidebar, header, ring, counters, chart, world map
+│   └── pages/         dashboard, checks, network, hardening, AI, settings
+├── i18n/              texts: translation, singular forms, guide
+└── data/              world map, license text
+```
+
+The root helper only loads `core`, `distro`, `checks`, `ki` and `i18n`, nothing of the interface.
 
 ### Protocol
 
@@ -345,11 +400,11 @@ On cancel, the helper ends the whole process group of the running program, first
 
 ### Language
 
-The code contains the German text in `T("…")`; the English text is in the table `EN` at the end of the file. Texts are transferred and stored as a template with values, so old findings change language as well.
+The code contains the German text in `T("…")`; the English text is in `i18n/en.py`. Separate wording for exactly one hit is in `i18n/einzahl.py`. Texts are transferred and stored as a template with values, so old findings change language as well.
 
 ### Distribution
 
-At startup Wächter reads `/etc/os-release`. Whatever is specific to one distribution is in the classes `Arch` and `Debian`: package names, installation, checksums, updates, vulnerabilities, version comparison. Derivatives are recognized by `ID` and `ID_LIKE`. On other distributions the interface starts, but no check does. Another distribution needs a class with the same functions and an entry in `SYSTEME`.
+At startup Wächter reads `/etc/os-release`. Whatever is specific to one distribution is in `distro/arch.py` and `distro/debian.py`: package names, installation, checksums, updates, vulnerabilities, version comparison. Derivatives are recognized by `ID` and `ID_LIKE`. On other distributions the interface starts, but no check does. Another distribution needs a class based on `distro/base.py` and an entry in `SYSTEME`.
 
 ### Identifying findings
 
@@ -360,7 +415,7 @@ Each finding gets a SHA-256 value made from the check, the German title without 
 - **Separate privileges:** The interface refuses to start as root. ClamAV scans the user's files without root privileges.
 - **Small attack surface:** The root helper only accepts fixed job names. It receives folders and packages only as keys from built-in lists, never as a free path or command.
 - **Fixed environment:** Python starts with `-I`; programs are run only from `/usr/bin`, `/usr/sbin`, `/bin` and `/sbin`, and always without a shell.
-- **Protected installation:** Once installed, the file belongs to root. In your home folder, any of your programs could change it, and Wächter points this out.
+- **Protected installation:** Once installed, all program files belong to root. In your home folder, any of your programs could change them, and Wächter points this out.
 - **No partial upgrades:** On Arch, packages are installed with `pacman -S --needed`, never with `-Sy`.
 - **No unrequested services:** On Debian, Wächter switches off the `clamav-daemon` service after installation and prevents the daily mails from `debsecan`.
 - **Private files:** Reports, logs, connection data and the quarantine can only be read by the user.
@@ -379,6 +434,7 @@ The system is changed only in these cases: installing missing packages and the p
 | `geo/` | Location data from DB-IP |
 | `einstellungen.json` | All settings |
 | `befunde.json`, `lynis.json`, `ki_letzte.json` | Latest results |
+| `verlauf.json` | Security score of the last 400 runs |
 | `bekannt.json` | Findings marked as known |
 | `verkehr.json`, `verkehr_ansicht.json` | Connections of the last 90 days |
 | `sperrlisten.json` | Blocklists, renewed at most every six hours |
@@ -393,7 +449,7 @@ On Debian, the package lists used to search for updates are in `~/.cache/waechte
 
 | Path | Content |
 |---|---|
-| `/usr/local/lib/waechter/waechter.py` | Program |
+| `/usr/local/lib/waechter/` | Program |
 | `/usr/local/bin/waechter` | Start command |
 | `/usr/local/share/applications/waechter.desktop` | Menu entry |
 
@@ -427,9 +483,9 @@ Reports only go to the configured address of LM Studio or Ollama. The connection
 | "OpenSnitch is too old" | It only writes a log from version 1.6 onwards. Newer packages are on the OpenSnitch project page |
 | LM Studio does not start | Check the path to the AppImage, make the file executable (`chmod +x`) or switch on the server in LM Studio under "Developer" |
 | Traffic analysis stays empty | By default OpenSnitch does not write a log to the journal. Switch it on with "Set up OpenSnitch", open a few websites and evaluate again |
-| Map without lines | Download the location data in the "IP traffic analysis" tab |
+| Map without lines | Download the location data under "Network" |
 | Model crashes while loading (SIGABRT) | Turn off "Keep Model in Memory", load the model by hand, switch the runtime or use a smaller model |
-| AI evaluation is very short | Set the context in the "AI evaluation" tab to 16384 or more and unload the model first |
+| AI evaluation is very short | Set the context under "AI evaluation" to 16384 or more and unload the model first |
 | Kernel modules cannot be matched | Restart after a kernel update |
 | Many yellow findings on the first run | Review what you created yourself and mark it as known |
 
@@ -446,16 +502,20 @@ The log of the check has more detail: click its name, then "Log".
 - Locations of IP addresses are estimates and are sometimes far off.
 - OpenSnitch only logs what it sees. Malware with root privileges can get past it.
 - `debsecan` reports vulnerabilities based on Debian's version numbers. Parrot and other derivatives with their own packages may differ.
-- Debian: tested with the real packages and tools of Ubuntu 24.04. Version 2.1 has not yet run on Debian 13 or Parrot itself.
+- Debian: tested with the real packages and tools of Ubuntu 24.04. Version 2.8 has not yet run on Debian 13 or Parrot itself.
 - Only tested with simulated counterparts: firewalld, the log of OpenSnitch 1.6.9 and 1.7.2, the Debian security tracker, the AppArmor profile of `clamd`, and starting and stopping LM Studio and Ollama.
 
 ## Extending
 
 A new check takes four steps:
 
-1. Write a function. `a` is the helper, `d` the job:
+1. Create a new file in `checks/` with the function. `a` is the helper, `d` the job:
 
    ```python
+   from ..core.exceptions import Fehler
+   from ..i18n.t import T
+
+
    def t_beispiel(a, d):
        a.status(T("Prüfe …"))
        rc, zeilen = a.lauf(["program", "--option"])
@@ -464,9 +524,9 @@ A new check takes four steps:
        a.fund("ok", T("Nichts gefunden"))
    ```
 
-2. Add the function to `USER_AUFTRAEGE` or `ROOT_AUFTRAEGE`.
-3. Add a line to `PRUEFUNGEN`, and any packages it needs to `PAKETE` and `FUER` in the classes `Arch` and `Debian`.
-4. Add the English texts to `EN`. If one is missing, the German text is shown.
+2. In `core/auftraege.py`, add the function to `USER_AUFTRAEGE` or `ROOT_AUFTRAEGE`.
+3. Add a line to `core/pruefungen.py`, and any packages it needs to `PAKETE` and `FUER` in the classes `Arch` and `Debian`.
+4. Add the English texts to `i18n/en.py`. If one is missing, the German text is shown.
 
 | Helper | Purpose |
 |---|---|
@@ -484,6 +544,8 @@ Jobs for the root helper must not take free paths or commands from `d`.
 
 | Version | Changes |
 |---|---|
+| 2.8 | New interface in dark blue and neon green: header with clock and open items, counters, history of the security score, recent checks, threat overview, settings, view that follows the system |
+| 2.7 | Split into modules, new look in cyan, sidebar, dashboard with security score, tiles and recommendations, "Critical only", firewall and ports on the "Network" page, search in the window header |
 | 2.1 | Debian, Ubuntu, Mint, Parrot and Kali, menu bar, window for missing software, search, built-in guide, PyQt6 as a fallback, GPL-3.0 license |
 | 2.0.3 | Virus scan with several cores, single folders can be excluded, AppImages keep their entry in the traffic analysis, clear message when the Arch server is down, no more advice to use `aa-enforce` |
 | 2.0.2 | The traffic analysis shows its state, time and errors after every click on "Evaluate now" and offers to switch on the OpenSnitch log if it is off |
